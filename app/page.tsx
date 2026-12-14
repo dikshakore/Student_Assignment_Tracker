@@ -1,69 +1,195 @@
-import Image from "next/image";
+
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  GraduationCap,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 
 export default function Home() {
+  const router = useRouter();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (loading) return;
+
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.message || "Invalid email or password");
+        return;
+      }
+
+      const role = data.user?.role || data.role;
+
+      if (role === "admin") {
+        router.replace("/admin/dashboard");
+      } else if (role === "teacher") {
+        router.replace("/teacher/dashboard");
+      } else if (role === "student") {
+        router.replace("/student/dashboard");
+      } else {
+        setError("Login successful, but user role was not found.");
+      }
+    } catch (err) {
+      console.error("Login error:", err);
+      setError("Unable to connect. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-10">
+      <div className="w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-xl md:grid md:grid-cols-2">
+
+        {/* Left Section */}
+        <div className="hidden md:flex flex-col justify-center bg-blue-700 p-12 text-white">
+          <div className="mb-10 flex items-center gap-3">
+            <div className="rounded-xl bg-white p-3">
+              <GraduationCap size={32} className="text-blue-700" />
+            </div>
+            <h1 className="text-xl font-bold">Student Tracker</h1>
+          </div>
+
+          <h2 className="mb-5 text-4xl font-bold leading-tight">
+            Manage Assignments.
+            <br />
+            Track Performance.
+          </h2>
+
+          <p className="text-lg leading-8 text-blue-100">
+            A smart platform for students, teachers and administrators
+            to manage academic activities in one place.
+          </p>
+
+          <div className="mt-12 border-t border-blue-500 pt-6 text-sm text-blue-100">
+            Student Assignment & Performance Tracker
+          </div>
+        </div>
+
+        {/* Right Section */}
+        <div className="flex flex-col justify-center px-6 py-12 sm:px-12">
+          <div className="mb-8 text-center md:text-left">
+            <div className="mb-4 inline-flex rounded-xl bg-blue-100 p-3 md:hidden">
+              <GraduationCap size={32} className="text-blue-700" />
+            </div>
+
+            <h2 className="text-3xl font-bold text-slate-800">
+              Welcome Back!
+            </h2>
+
+            <p className="mt-2 text-slate-500">
+              Sign in to access your account
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-6">
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700">
+                Email Address
+              </label>
+
+              <div className="flex items-center rounded-lg border border-slate-300 px-4 focus-within:border-blue-600">
+                <Mail size={19} className="text-slate-400" />
+
+                <input
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full bg-transparent px-3 py-3 outline-none"
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700">
+                Password
+              </label>
+
+              <div className="flex items-center rounded-lg border border-slate-300 px-4 focus-within:border-blue-600">
+                <Lock size={19} className="text-slate-400" />
+
+                <input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-transparent px-3 py-3 outline-none"
+                  required
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-slate-400"
+                >
+                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-lg bg-blue-700 py-3 font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              {loading ? "Signing in..." : "Sign In"}
+            </button>
+          </form>
+
+          {/* Registration Link */}
+          <p className="mt-6 text-center text-sm text-slate-600">
+            Don't have an account?{" "}
+            <Link
+              href="/register"
+              className="font-semibold text-blue-700 hover:underline"
             >
-              Learning
-            </a>{" "}
-            center.
+              Register Here
+            </Link>
+          </p>
+
+          <p className="mt-8 text-center text-xs text-slate-400">
+            © 2026 Student Assignment & Performance Tracker
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
